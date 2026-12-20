@@ -278,14 +278,15 @@ document.addEventListener('change',e=>{
 });
 
 /* ---- 양 팀 연동 ---- */
-let timer=null,remote={},lastPush=0;
+let timer=null,remote={},lastPush=0,lastSig='',pending=false;
 const online=()=>!!DB_URL;
 const isLive=()=>!!(S.live.side&&String(S.live.mid).trim());
 const midKey=()=>String(S.live.mid).trim().replace(/[.$#\[\]\/]/g,'_');
 const base=()=>DB_URL.replace(/\/+$/,'')+'/matches/'+encodeURIComponent(midKey());
 function softRender(){
   const a=document.activeElement;
-  if(a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type==='text')))return;
+  if(a&&(a.tagName==='SELECT'||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type==='text'))){pending=true;return}
+  pending=false;
   render();
 }
 function applyRemote(){
@@ -307,12 +308,15 @@ async function poll(){
     const r=await fetch(base()+'/sides.json',{cache:'no-store'});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();
+    const sig=JSON.stringify(j||{});
     remote=j||{};
+    if(sig===lastSig){if(pending)softRender();return}
+    lastSig=sig;
     applyRemote();persist();softRender();
-  }catch(e){S.live.status='연결 오류: '+(e.message||e);softRender()}
+  }catch(e){lastSig='';S.live.status='연결 오류: '+(e.message||e);softRender()}
 }
 function connect(reset){
-  stopPoll();remote={};
+  stopPoll();remote={};lastSig='';
   const L=S.live;L.myLocked=false;L.oppLocked=false;L.oppTeam='';
   if(!isLive()){L.status='';persist();render();return}
   if(reset){S.ourBans=['','',''];S.theirBans=['','',''];}
