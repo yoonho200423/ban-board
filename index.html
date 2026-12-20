@@ -89,12 +89,16 @@ body.bc main{max-width:1280px;padding:0 24px 24px}
 .selrow select{flex:1;min-width:0}
 .selrow .ic{width:34px;height:34px;border-radius:7px}
 .step b{display:flex;align-items:center;gap:6px}
+.help ol{margin:6px 0 0;padding-left:22px}.help li{margin:7px 0}
+.help .tag{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;margin-right:4px;background:var(--chip)}
+.help .tag.a{background:#2b6cb0;color:#fff}.help .tag.b{background:#c05621;color:#fff}.help .tag.s{background:#555;color:#fff}
+.help .big{font-size:16px;font-weight:700;margin:0 0 6px}
 .list-row .ic{width:26px;height:26px}
 </style>
 
 <header id="hd">
 <h1>혈풍담2 대회 밴픽 보드</h1>
-<p class="sub">드래프트 밴(A 1 → B 2 → A 2 → B 1) · 같은 캐릭터 중복 가능 · 연전연승제(승리 시 오의·의상 조합 고정)</p>
+<p class="sub">드래프트 밴(A 1 → B 2 → A 2 → B 1) · 같은 캐릭터 중복 가능 · 연전연승제(승리 시 오의·의상 조합 고정) · 처음이면 <b>사용법</b> 탭부터 보세요</p>
 </header>
 <nav id="tabs"></nav>
 <main id="app"></main>
@@ -266,6 +270,65 @@ function viewTrack(){
   <div class="card"><h2>기록</h2>${rows?`<table><tr><th>시각</th><th>상대</th><th>선수</th><th>캐릭터</th><th>결과</th></tr>${rows}</table>`:'<div class="note">아직 기록이 없습니다.</div>'}</div>`;
 }
 
+function viewHelp(){
+  return `<div class="help">
+  <div class="card"><p class="big">한눈에 보기</p>
+    <div class="res">① 경기 만들기 → ② 링크 3개를 나눠주기 → ③ 밴 차례에 캐릭터 고르고 확정 → ④ 방송 링크를 OBS에 넣기</div>
+    <div class="note">밴 순서는 <b>A팀 1개 → B팀 2개 → A팀 2개 → B팀 1개</b>(총 6칸)예요. 상대가 밴한 캐릭터는 내가 못 쓰고, 두 팀이 같은 캐릭터를 밴해도 돼요.</div>
+  </div>
+
+  <div class="card"><p class="big">1. 경기 만들기 (운영자 1명이 먼저)</p>
+    <ol>
+      <li><b>밴픽</b> 탭의 <b>경기 연동</b>에서 <b>매치 이름</b>을 정해요. 예) <code>match1</code>, <code>match2</code><br><span class="note">두 경기를 동시에 하면 이름을 서로 다르게 하세요. 같은 경기의 두 팀과 방송은 이름이 <b>똑같아야</b> 해요(대소문자·띄어쓰기까지).</span></li>
+      <li>같은 화면의 <b>링크 만들기</b>를 열면 링크 3개가 나와요. 복사해서 나눠주세요.
+        <div style="margin-top:6px"><span class="tag a">A팀 링크</span>먼저 밴하는 팀에게<br><span class="tag b">B팀 링크</span>나중에 밴하는 팀에게<br><span class="tag s">방송 링크</span>방송 화면용 (보기만 가능)</div></li>
+    </ol>
+  </div>
+
+  <div class="card"><p class="big">2. 팀이 할 일</p>
+    <ol>
+      <li>받은 링크로 들어가요. 매치 이름과 A/B 역할은 <b>자동으로</b> 채워져 있어요.</li>
+      <li><b>우리 팀 이름</b>을 적으면 방송 화면에 바로 떠요.</li>
+      <li>내 차례가 되면 <b>"내 차례"</b>가 나와요. <b>밴할 캐릭터</b>를 고르고 <b>밴 확정</b>을 누르세요. 상대 차례엔 기다리면 돼요.</li>
+      <li>잘못 눌렀으면 <b>내 마지막 밴 취소</b>(내가 방금 한 것만 가능). 전부 지우려면 <b>밴 전체 초기화</b>(상대·방송 화면에서도 사라져요).</li>
+      <li>밴이 끝나면 <b>"밴 완료"</b>가 떠요.</li>
+    </ol>
+  </div>
+
+  <div class="card"><p class="big">3. 선수 풀 (선택 사항, 내 화면에만 보여요)</p>
+    <ol>
+      <li>선수마다 <b>주캐 → 1~3순위</b>를 골라두세요.</li>
+      <li>상대가 밴한 캐릭터는 <b>(밴)</b> 표시와 취소선이 생기고, <b>출전:</b> 칸이 쓸 수 있는 다음 순위로 <b>자동으로 바뀌어요</b>.</li>
+      <li>풀이 다 막히면 <b>"풀 소진"</b>이 떠요. 이때는 풀을 보강하세요.</li>
+    </ol>
+  </div>
+
+  <div class="card"><p class="big">4. 방송 화면 (OBS 등)</p>
+    <ol>
+      <li><span class="tag s">방송 링크</span>를 OBS의 <b>브라우저 소스</b>에 넣으세요. 팀 이름과 밴이 <b>실시간으로</b> 바뀌어요(2초마다 갱신).</li>
+      <li>배경을 투명하게 하려면 링크 맨 끝에 <code>&amp;bg=transparent</code>를 붙이세요.</li>
+      <li>방송 화면에서 나가려면 맨 아래 <b>설정</b> 버튼을 누르세요.</li>
+    </ol>
+  </div>
+
+  <div class="card"><p class="big">5. 고정 밴 · 연전연승 · 설정</p>
+    <ol>
+      <li><b>고정 밴</b>은 처음부터 사용할 수 없는 캐릭터로 정해둔 목록이에요(현재 야하바, 스사마루, 야하바&amp;스사마루, 렌고쿠, 귀멸학원 렌고쿠). <b>설정</b> 탭에서 체크로 바꿀 수 있어요.</li>
+      <li><b>연전연승</b> 탭: 선수가 이기면 <b>승</b>을 눌러 캐릭터·오의·의상 조합을 고정하고, 지면 <b>패</b>로 풀어요. 상대가 바뀌면 <b>다음 상대로</b>를 누르세요.</li>
+      <li>설정의 <b>백업 / 복원</b>으로 내 브라우저에 저장된 내용을 옮길 수 있어요.</li>
+    </ol>
+  </div>
+
+  <div class="card"><p class="big">막혔을 때</p>
+    <ol>
+      <li><b>화면이 안 바뀌어요</b> → 상태 줄에 "연결 오류"가 있는지 보고, 인터넷을 확인한 뒤 새로고침(Ctrl+F5)하세요.</li>
+      <li><b>상대 밴이 안 보여요</b> → 두 팀의 매치 이름이 정확히 같은지 확인하세요.</li>
+      <li><b>내 차례인데 선택칸이 안 나와요</b> → 내 역할(A/B)이 맞는지, 상대가 아직 밴 중인지 확인하세요.</li>
+    </ol>
+  </div>
+  </div>`;
+}
+
 function viewSet(){
   const list=S.roster.map((c,i)=>`<div class="list-row">${ico(c,'')}<span class="nm">${esc(c)}</span><label style="margin:0;display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-act="fixed" data-i="${i}"${S.fixed.includes(c)?' checked':''}>고정 밴</label><button class="btn" data-act="delchar" data-i="${i}">삭제</button></div>`).join('');
   return `
@@ -287,9 +350,9 @@ function render(){
   document.body.classList.toggle('bc',bc);
   document.getElementById('hd').style.display=bc?'none':'';
   if(bc){document.getElementById('tabs').innerHTML='';document.getElementById('app').innerHTML=viewBroadcast();return}
-  const tabs=[['ban','밴픽'],['track','연전연승'],['set','설정']];
+  const tabs=[['ban','밴픽'],['track','연전연승'],['set','설정'],['help','사용법']];
   document.getElementById('tabs').innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
-  document.getElementById('app').innerHTML=S.tab==='ban'?viewBan():S.tab==='track'?viewTrack():viewSet();
+  document.getElementById('app').innerHTML=S.tab==='ban'?viewBan():S.tab==='track'?viewTrack():S.tab==='help'?viewHelp():viewSet();
 }
 function stamp(){return new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
 
