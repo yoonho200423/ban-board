@@ -94,6 +94,21 @@ body.bc main{max-width:1280px;padding:0 24px 24px}
 .help .tag.a{background:#2b6cb0;color:#fff}.help .tag.b{background:#c05621;color:#fff}.help .tag.s{background:#555;color:#fff}
 .help .big{font-size:16px;font-weight:700;margin:0 0 6px}
 .list-row .ic{width:26px;height:26px}
+/* 우리/상대 밴 보드 */
+.banboard{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media (max-width:700px){.banboard{grid-template-columns:1fr}}
+.banpanel{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)}
+.banpanel.ours{border-color:var(--ok)}
+.banpanel.theirs{border-color:var(--accent)}
+.banpanel h3{font-size:14px;margin:0 0 2px}
+.banpanel.ours h3{color:var(--ok)}
+.banpanel.theirs h3{color:var(--accent)}
+.banpanel .note{margin:0 0 8px}
+.bancells{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bancell{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:10px;background:var(--card);border:1px solid var(--line);min-height:112px;text-align:center}
+.bancell .ic{width:64px;height:64px;border-radius:12px}
+.bancell .nm{font-size:12px;font-weight:600;line-height:1.25;word-break:keep-all}
+.bancell.empty{opacity:.5;justify-content:center;color:var(--mute);font-size:13px}
 </style>
 
 <header id="hd">
@@ -153,6 +168,10 @@ function charSel(path,val,list,banned){
 }
 const orderTxt=(()=>{const g=[];DRAFT_ORDER.forEach(s=>{if(g.length&&g[g.length-1][0]===s)g[g.length-1][1]++;else g.push([s,1])});return g.map(([s,k])=>s+' '+k+'개').join(' → ')})();
 
+function banPanel(cls,title,sub,arr){
+  const cells=arr.map((c,i)=>c?`<div class="bancell">${ico(c,'')||'<span class="ic ph"></span>'}<span class="nm">${esc(c)}</span></div>`:`<div class="bancell empty">${i+1}번째<br>—</div>`).join('');
+  return `<div class="banpanel ${cls}"><h3>${esc(title)}</h3><div class="note">${esc(sub)}</div><div class="bancells">${cells}</div></div>`;
+}
 function viewBan(){
   const L=S.live,un=ours(),team=isTeam(),on=isLive();
   const me=L.side;
@@ -193,7 +212,7 @@ function viewBan(){
       <div class="steps">${steps}</div>${turn}
       <div class="row" style="margin-top:8px">${canUndo?'<button class="btn" data-act="undoban">내 마지막 밴 취소</button>':''}${n>0?'<button class="btn danger" data-act="resetdraft">밴 전체 초기화</button>':''}</div>
       <label>고정 밴 (설정에서 변경)</label><div class="chips">${fixedChips||'<span class="note">없음</span>'}</div>
-      <div class="note">우리가 건 밴: ${esc(S.ourBans.filter(Boolean).join(', ')||'-')} · 상대가 건 밴: ${esc(S.theirBans.filter(Boolean).join(', ')||'-')}</div>
+      <div class="banboard">${banPanel('ours','우리가 건 밴','상대가 쓰지 못합니다',S.ourBans)}${banPanel('theirs','상대가 건 밴','우리가 쓰지 못합니다',S.theirBans)}</div>
     </div>`;
   }else{
     const sel=key=>S[key].map((v,i)=>`<label>${i+1}번째 밴</label>${charSel(key+'.'+i,v,S.roster,null)}`).join('');
