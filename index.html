@@ -64,7 +64,8 @@ td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
 /* Firebase Realtime Database 주소를 아래 따옴표 안에 넣으면 서버 연동 모드가 켜집니다. 비워두면 코드 교환 모드로 동작합니다. */
 const DB_URL='https://banpick-dc317-default-rtdb.asia-southeast1.firebasedatabase.app';
 const KEY='hc2-banpick-v1';
-const ROSTER=['탄지로','탄지로(히노카미 카구라)','탄지로(유곽편)','탄지로(도공마을편)','네즈코','네즈코(성장형)','젠이츠','젠이츠(유곽편)','이노스케','이노스케(유곽편)','사비토','마코모','우로코다키','무라타','겐야','기유','시노부','렌고쿠','우즈이','무이치로','미츠리','오바나이','사네미','교메이','루이','엔무','아카자','다키','규타로','다키&규타로','교코','소하쿠텐','유시로&타마요','히나츠루·마키오·스마','요리이치 타입 제로','야하바','스사마루','야하바&스사마루','카이가쿠','귀멸학원 탄지로','귀멸학원 네즈코','귀멸학원 젠이츠','귀멸학원 이노스케','귀멸학원 기유','귀멸학원 시노부','귀멸학원 렌고쿠','귀멸학원 우즈이'];
+const ROSTER=['탄지로','탄지로(히노카미 카구라)','탄지로(유곽편)','탄지로(도공마을편)','탄지로(무한성)','네즈코','네즈코(성장형)','젠이츠','젠이츠(유곽편)','젠이츠(무한성)','이노스케','이노스케(유곽편)','사비토','마코모','우로코다키','무라타','겐야','기유','기유(무한성)','시노부','시노부(무한성)','렌고쿠','우즈이','무이치로','미츠리','오바나이','사네미','교메이','루이','엔무','아카자','아카자(무한성)','다키','규타로','다키&규타로','교코','소하쿠텐','유시로&타마요','히나츠루·마키오·스마','요리이치 타입 제로','야하바','스사마루','야하바&스사마루','카이가쿠','무잔','귀멸학원 탄지로','귀멸학원 네즈코','귀멸학원 젠이츠','귀멸학원 이노스케','귀멸학원 기유','귀멸학원 시노부','귀멸학원 렌고쿠','귀멸학원 우즈이'];
+const RV=2;
 const FIXED=['야하바','스사마루','야하바&스사마루'];
 const defaults=()=>({
   tab:'ban',
@@ -74,6 +75,7 @@ const defaults=()=>({
   maps:[{name:'렉 걸리는 맵 (이름 입력)',ex:true},{name:'귀살대 본부(낮)',ex:true},{name:'귀살대 본부(밤)',ex:true},{name:'무한성',ex:true}],
   opp:'',cur:[{c:'',u:'',k:'',lock:false},{c:'',u:'',k:'',lock:false},{c:'',u:'',k:'',lock:false}],
   log:[],newMap:'',newChar:'',
+  rv:0,
   live:{mid:'match1',side:'',team:'',hide:true,myLocked:false,oppLocked:false,oppTeam:'',status:''}
 });
 let S=defaults();
@@ -83,6 +85,7 @@ function persist(){
 }
 function loadLocal(){
   try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(defaults(),JSON.parse(r))}catch(e){}
+  if(S.rv!==RV){ROSTER.forEach(c=>{if(!S.roster.includes(c))S.roster.push(c)});S.rv=RV}
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function getPath(o,p){return p.split('.').reduce((a,k)=>a?.[k],o)}
