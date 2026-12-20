@@ -34,9 +34,9 @@ select:disabled,input:disabled{opacity:.55}
 .chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px}
 .chip.ban{color:var(--accent);font-weight:600}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:default}
 .btn.win{border-color:var(--ok);color:var(--ok)}
-.btn.lose{border-color:var(--accent);color:var(--accent)}
-.btn.danger{border-color:var(--accent);color:var(--accent)}
+.btn.lose,.btn.danger{border-color:var(--accent);color:var(--accent)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .res{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--chip);font-size:14px}
 .res.bad{color:var(--accent)}
@@ -51,21 +51,51 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
 .list-row{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .list-row .nm{flex:1}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+@media (max-width:700px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
+.step .n{font-size:11px;color:var(--mute)}
+.step.mine{border-color:var(--ok)}
+.step.cur{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn) inset}
+.linkrow{display:flex;gap:6px;align-items:center;margin-top:6px}
+.linkrow span{width:70px;font-size:12px;color:var(--mute);flex:none}
+.linkrow input{font-size:12px}
+</style>
+<style>
+/* 방송용 화면 */
+body.bc{background:#0f0f12;color:#fff}
+.tp body.bc{background:transparent}
+body.bc main{max-width:1280px;padding:0 24px 24px}
+.bc-wrap{padding-top:24px}
+.bc-head{display:flex;justify-content:space-between;align-items:center;font-size:38px;font-weight:800;gap:16px}
+.bc-head span{flex:1}
+.bc-head span:last-child{text-align:right}
+.bc-head .bc-vs{flex:none;font-size:22px;opacity:.55;font-weight:600;text-align:center}
+.bc-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}
+.slot{height:92px;border-radius:14px;background:#1e1e26;display:flex;align-items:center;gap:18px;padding:0 24px;font-size:32px;font-weight:700;margin-bottom:14px;border:3px solid transparent}
+.slot .no{font-size:20px;opacity:.55;width:34px;flex:none}
+.slot.empty{opacity:.45}
+.slot.cur{border-color:#ffb020;opacity:1}
+.bc-status{margin-top:16px;font-size:26px;text-align:center;color:#ffb020;font-weight:700}
+.bc-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:12px;opacity:.45}
+.bc-btn{background:none;border:1px solid #555;color:#aaa;border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit}
 </style>
 
-<header>
+<header id="hd">
 <h1>혈풍담2 대회 밴픽 보드</h1>
-<p class="sub">팀 3밴 · 같은 캐릭터 중복 가능 · 연전연승제(승리 시 오의·의상 조합 고정)</p>
+<p class="sub">드래프트 밴(A 1 → B 2 → A 2 → B 1) · 같은 캐릭터 중복 가능 · 연전연승제(승리 시 오의·의상 조합 고정)</p>
 </header>
 <nav id="tabs"></nav>
 <main id="app"></main>
 
 <script>
-/* Firebase Realtime Database 주소를 아래 따옴표 안에 넣으면 서버 연동 모드가 켜집니다. 비워두면 코드 교환 모드로 동작합니다. */
+/* Firebase Realtime Database 주소 */
 const DB_URL='https://banpick-dc317-default-rtdb.asia-southeast1.firebasedatabase.app';
+/* 드래프트 밴 순서: 한 칸이 밴 1개. A가 먼저 시작 */
+const DRAFT_ORDER=['A','B','B','A','A','B'];
 const KEY='hc2-banpick-v1';
-const ROSTER=['탄지로','탄지로(히노카미 카구라)','탄지로(유곽편)','탄지로(도공마을편)','탄지로(무한성)','네즈코','네즈코(성장형)','젠이츠','젠이츠(유곽편)','젠이츠(무한성)','이노스케','이노스케(유곽편)','사비토','마코모','우로코다키','무라타','겐야','기유','기유(무한성)','시노부','시노부(무한성)','렌고쿠','우즈이','무이치로','미츠리','오바나이','사네미','교메이','루이','엔무','아카자','아카자(무한성)','다키','규타로','다키&규타로','교코','소하쿠텐','유시로&타마요','히나츠루·마키오·스마','요리이치 타입 제로','야하바','스사마루','야하바&스사마루','카이가쿠','무잔','도우마','귀멸학원 탄지로','귀멸학원 네즈코','귀멸학원 젠이츠','귀멸학원 이노스케','귀멸학원 기유','귀멸학원 시노부','귀멸학원 렌고쿠','귀멸학원 우즈이'];
 const RV=3;
+const ROSTER=['탄지로','탄지로(히노카미 카구라)','탄지로(유곽편)','탄지로(도공마을편)','탄지로(무한성)','네즈코','네즈코(성장형)','젠이츠','젠이츠(유곽편)','젠이츠(무한성)','이노스케','이노스케(유곽편)','사비토','마코모','우로코다키','무라타','겐야','기유','기유(무한성)','시노부','시노부(무한성)','렌고쿠','우즈이','무이치로','미츠리','오바나이','사네미','교메이','루이','엔무','아카자','아카자(무한성)','다키','규타로','다키&규타로','교코','소하쿠텐','유시로&타마요','히나츠루·마키오·스마','요리이치 타입 제로','야하바','스사마루','야하바&스사마루','카이가쿠','무잔','도우마','귀멸학원 탄지로','귀멸학원 네즈코','귀멸학원 젠이츠','귀멸학원 이노스케','귀멸학원 기유','귀멸학원 시노부','귀멸학원 렌고쿠','귀멸학원 우즈이'];
 const FIXED=['야하바','스사마루','야하바&스사마루'];
 const defaults=()=>({
   tab:'ban',
@@ -74,98 +104,124 @@ const defaults=()=>({
   roster:ROSTER.slice(),fixed:FIXED.slice(),
   maps:[{name:'렉 걸리는 맵 (이름 입력)',ex:true},{name:'귀살대 본부(낮)',ex:true},{name:'귀살대 본부(밤)',ex:true},{name:'무한성',ex:true}],
   opp:'',cur:[{c:'',u:'',k:'',lock:false},{c:'',u:'',k:'',lock:false},{c:'',u:'',k:'',lock:false}],
-  log:[],newMap:'',newChar:'',
-  rv:0,
-  live:{mid:'match1',side:'',team:'',hide:true,myLocked:false,oppLocked:false,oppTeam:'',status:''}
+  log:[],newMap:'',newChar:'',rv:0,
+  live:{mid:'match1',side:'',team:'',pick:'',status:''},
+  draft:{names:{A:'',B:''},bans:[]}
 });
 let S=defaults();
-function persist(){
-  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  try{window.claude?.hot?.snapshot(()=>S)}catch(e){}
-}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function loadLocal(){
   try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(defaults(),JSON.parse(r))}catch(e){}
+  S.live=Object.assign(defaults().live,S.live||{});
+  S.draft=Object.assign(defaults().draft,S.draft||{});
+  if(!['','A','B','S'].includes(S.live.side))S.live.side='';
   if(S.rv!==RV){ROSTER.forEach(c=>{if(!S.roster.includes(c))S.roster.push(c)});S.rv=RV}
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function getPath(o,p){return p.split('.').reduce((a,k)=>a?.[k],o)}
 function setPath(o,p,v){const ks=p.split('.');const l=ks.pop();const t=ks.reduce((a,k)=>a[k],o);t[l]=v}
 
 const ours=()=>new Set([...S.theirBans,...S.fixed].filter(Boolean)); // 우리 쪽 사용 불가
-const theirs=()=>new Set([...S.ourBans,...S.fixed].filter(Boolean)); // 상대 쪽 사용 불가
+const isTeam=()=>S.live.side==='A'||S.live.side==='B';
+const isLive=()=>!!(S.live.side&&String(S.live.mid).trim());
+const nameOf=s=>(S.draft.names[s]||(s+'팀'));
 
-function charSel(path,val,banned){
-  const opts=['<option value="">—</option>'].concat(S.roster.map(c=>{
-    const b=banned&&banned.has(c);
-    return `<option value="${esc(c)}"${c===val?' selected':''}>${esc(c)}${b?' (밴)':''}</option>`;
-  }));
-  if(val&&!S.roster.includes(val))opts.push(`<option value="${esc(val)}" selected>${esc(val)}</option>`);
+function charSel(path,val,list,banned){
+  const opts=['<option value="">—</option>'].concat(list.map(c=>`<option value="${esc(c)}"${c===val?' selected':''}>${esc(c)}${banned&&banned.has(c)?' (밴)':''}</option>`));
+  if(val&&!list.includes(val))opts.push(`<option value="${esc(val)}" selected>${esc(val)}</option>`);
   return `<select data-bind="${path}">${opts.join('')}</select>`;
 }
+const orderTxt=(()=>{const g=[];DRAFT_ORDER.forEach(s=>{if(g.length&&g[g.length-1][0]===s)g[g.length-1][1]++;else g.push([s,1])});return g.map(([s,k])=>s+' '+k+'개').join(' → ')})();
 
 function viewBan(){
-  const un=ours();
-  const fixedChips=S.fixed.map(c=>`<span class="chip ban">${esc(c)}</span>`).join('');
-  const L=S.live,on=isLive();
-  const hidden=on&&L.hide&&!(L.myLocked&&L.oppLocked);
-  const bansSel=key=>S[key].map((v,i)=>{
-    const ro=on&&((key==='theirBans')||(key==='ourBans'&&L.myLocked));
-    const body=ro?`<select disabled><option>${esc(v||(key==='theirBans'&&hidden?'(비공개)':'—'))}</option></select>`:charSel(key+'.'+i,v,null);
-    return `<label>${i+1}번째 밴</label>${body}`;
-  }).join('');
-  const codeBlock=DB_URL?`<div class="note">서버 연동 방식입니다(2초마다 갱신). 링크와 매치 이름을 아는 사람은 누구나 입력할 수 있어요.</div>`:
-`<div class="note">코드 교환 방식: 밴을 고른 뒤 "내 밴 코드 복사"를 눌러 상대에게 보내고, 상대가 보낸 코드를 아래에 붙여넣어 적용하세요. 밴을 바꾸거나 확정할 때마다 새 코드를 주고받아야 합니다.</div>
-    <div class="row" style="margin-top:8px"><button class="btn" data-act="mycode">내 밴 코드 복사</button></div>
-    <textarea id="mc" readonly placeholder="내 코드가 여기 표시됩니다" style="min-height:50px"></textarea>
-    <label>상대 코드 붙여넣기</label><textarea id="oc" style="min-height:50px"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" data-act="applycode">상대 코드 적용</button></div>`;
-  const liveCard=`<div class="card"><h2>양 팀 연동</h2>
+  const L=S.live,un=ours(),team=isTeam(),on=isLive();
+  const me=L.side;
+  const linkBase=location.origin+location.pathname;
+  const lk=s=>linkBase+'?mid='+encodeURIComponent(String(L.mid).trim())+'&side='+s;
+  const links=String(L.mid).trim()?`<details style="margin-top:8px"><summary>링크 만들기 (팀·방송용)</summary>
+    ${[['A','A팀 링크'],['B','B팀 링크'],['S','방송(관전) 링크']].map(([s,n])=>`<div class="linkrow"><span>${n}</span><input type="text" readonly value="${esc(lk(s))}"><button class="btn" data-act="copylink" data-s="${s}">복사</button></div>`).join('')}
+    <div class="note">방송 링크 끝에 <b>&amp;bg=transparent</b>를 붙이면 배경이 투명해져서 OBS 브라우저 소스에 쓰기 좋아요. 방송 링크는 읽기 전용입니다.</div></details>`:'';
+  const liveCard=`<div class="card"><h2>경기 연동</h2>
     <div class="grid2">
-      <div><label>매치 이름 (양 팀이 똑같이 입력)</label><input type="text" data-bind="live.mid" value="${esc(L.mid)}"></div>
-      <div><label>우리 팀 이름</label><input type="text" data-bind="live.team" value="${esc(L.team)}"></div>
+      <div><label>매치 이름 (양 팀·방송이 똑같이, 대소문자·띄어쓰기까지)</label><input type="text" data-bind="live.mid" value="${esc(L.mid)}"></div>
+      <div><label>우리 팀 이름</label><input type="text" data-bind="live.team" value="${esc(L.team)}" ${team?'':'disabled'}></div>
     </div>
-    <label>우리 쪽 (상대는 반대쪽을 고르세요)</label>
-    <select data-bind="live.side"><option value="">연동 안 함</option><option value="A"${L.side==='A'?' selected':''}>A쪽</option><option value="B"${L.side==='B'?' selected':''}>B쪽</option></select>
-    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bind-chk="live.hide"${L.hide?' checked':''} style="width:auto"> 양 팀이 확정할 때까지 상대 밴 숨기기</label>
-    ${on?`<div class="row" style="margin-top:8px">${L.myLocked?`<button class="btn" data-act="unlock"${L.oppLocked?' disabled':''}>밴 확정 취소</button>`:'<button class="btn win" data-act="lock">밴 확정</button>'}</div>`:''}
-    <div class="res">${esc(L.status||'연동 안 함 (이 기기에만 저장)')}</div>
-    ${codeBlock}
+    <label>내 역할</label>
+    <select data-bind="live.side">
+      <option value="">연동 안 함 (혼자 연습)</option>
+      <option value="A"${me==='A'?' selected':''}>A팀 (먼저 밴)</option>
+      <option value="B"${me==='B'?' selected':''}>B팀 (나중에 밴)</option>
+      <option value="S"${me==='S'?' selected':''}>관전 (방송용)</option>
+    </select>
+    <div class="res">${esc(on?(L.status||'연결 중…'):'연동 안 함 (이 기기에만 저장)')}</div>
+    ${links}
   </div>`;
+  const fixedChips=S.fixed.map(c=>`<span class="chip ban">${esc(c)}</span>`).join('');
+  let banCard;
+  if(team&&on){
+    const bans=S.draft.bans,n=bans.length,next=n<DRAFT_ORDER.length?DRAFT_ORDER[n]:null;
+    const steps=DRAFT_ORDER.map((s,i)=>{const b=bans[i];const cur=i===n;return `<div class="step${cur?' cur':''}${s===me?' mine':''}"><span class="n">${i+1}번 · ${esc(nameOf(s))}</span><b>${b?esc(b.c):(cur?'…':'—')}</b></div>`}).join('');
+    let turn;
+    if(!next)turn='<div class="res"><b>밴 완료.</b> 아래에서 출전 캐릭터를 확인하세요.</div>';
+    else if(next===me){
+      const myb=new Set(bans.filter(b=>b.s===me).map(b=>b.c));
+      const list=S.roster.filter(c=>!S.fixed.includes(c)&&!myb.has(c));
+      turn=`<div class="res"><b>내 차례</b> (${n+1}/${DRAFT_ORDER.length})</div><label>밴할 캐릭터 (상대가 쓰지 못합니다)</label>${charSel('live.pick',L.pick,list,null)}<div class="row" style="margin-top:8px"><button class="btn win" data-act="confirmban"${L.pick?'':' disabled'}>밴 확정</button></div>`;
+    }else turn=`<div class="res">${esc(nameOf(next))} 밴 차례 (${n+1}/${DRAFT_ORDER.length}) — 기다리는 중…</div>`;
+    const last=bans[n-1],canUndo=last&&last.s===me;
+    banCard=`<div class="card"><h2>드래프트 밴 (${esc(orderTxt)})</h2>
+      <div class="steps">${steps}</div>${turn}
+      <div class="row" style="margin-top:8px">${canUndo?'<button class="btn" data-act="undoban">내 마지막 밴 취소</button>':''}${n>0?'<button class="btn danger" data-act="resetdraft">밴 전체 초기화</button>':''}</div>
+      <label>고정 밴 (설정에서 변경)</label><div class="chips">${fixedChips||'<span class="note">없음</span>'}</div>
+      <div class="note">우리가 건 밴: ${esc(S.ourBans.filter(Boolean).join(', ')||'-')} · 상대가 건 밴: ${esc(S.theirBans.filter(Boolean).join(', ')||'-')}</div>
+    </div>`;
+  }else{
+    const sel=key=>S[key].map((v,i)=>`<label>${i+1}번째 밴</label>${charSel(key+'.'+i,v,S.roster,null)}`).join('');
+    banCard=`<div class="card"><h2>밴 직접 입력 (연동 안 할 때)</h2>
+      <div class="grid2">
+        <div><b>우리가 거는 밴</b> <span class="note">→ 상대가 사용 불가</span>${sel('ourBans')}</div>
+        <div><b>상대가 거는 밴</b> <span class="note">→ 우리가 사용 불가</span>${sel('theirBans')}</div>
+      </div>
+      <label>고정 밴 (설정에서 변경)</label><div class="chips">${fixedChips||'<span class="note">없음</span>'}</div>
+      <div class="row" style="margin-top:8px"><button class="btn danger" data-act="resetbans">밴 초기화</button></div>
+    </div>`;
+  }
   const pools=S.players.map((p,pi)=>{
     const items=p.pool.map((c,i)=>{
       const dead=c&&un.has(c);
-      return `<div class="pool-item${dead?' dead':''}"><span class="n">${i===0?'주캐':i+'순위'}</span>${charSel('players.'+pi+'.pool.'+i,c,un)}</div>`;
+      return `<div class="pool-item${dead?' dead':''}"><span class="n">${i===0?'주캐':i+'순위'}</span>${charSel('players.'+pi+'.pool.'+i,c,S.roster,un)}</div>`;
     }).join('');
     const idx=p.pool.findIndex(c=>c&&!un.has(c));
     const filled=p.pool.some(Boolean);
     let res;
     if(!filled)res=`<div class="res">풀을 입력하세요</div>`;
     else if(idx<0)res=`<div class="res bad">풀 소진 — 쓸 수 있는 캐릭터가 없음. 보강 필요</div>`;
-    else res=`<div class="res">출전: <b>${esc(p.pool[idx])}</b>${idx>0?` <span class="warn">(${idx===0?'':idx+'순위로 밀림'})</span>`:''}</div>`;
+    else res=`<div class="res">출전: <b>${esc(p.pool[idx])}</b>${idx>0?` <span class="warn">(${idx}순위로 밀림)</span>`:''}</div>`;
     return `<div class="card"><h2><input type="text" data-bind="players.${pi}.name" value="${esc(p.name)}" style="font-weight:600"></h2>${items}${res}</div>`;
   }).join('');
   const maps=S.maps.map((m,i)=>`<div class="list-row"><input type="checkbox" data-bind-chk="maps.${i}.ex"${m.ex?' checked':''} title="제외"><span class="nm">${esc(m.name)}</span><span class="note">${m.ex?'제외':'선택 가능'}</span><button class="btn" data-act="delmap" data-i="${i}">삭제</button></div>`).join('');
   const avail=S.maps.filter(m=>!m.ex).map(m=>esc(m.name));
-  return `
-  ${liveCard}
-  <div class="card"><h2>이번 상대 팀</h2>
-    <input type="text" data-bind="opp" value="${esc(S.opp)}" placeholder="상대 팀 이름">
-    <div class="note">상대 팀과 붙을 때마다 3밴을 새로 정합니다.</div>
-  </div>
-  <div class="card"><h2>밴 (팀당 3개)</h2>
-    <div class="grid2">
-      <div><b>우리가 거는 밴</b> <span class="note">→ 상대가 사용 불가</span>${bansSel('ourBans')}</div>
-      <div><b>상대가 거는 밴</b> <span class="note">→ 우리가 사용 불가</span>${bansSel('theirBans')}</div>
-    </div>
-    <label>고정 밴 (설정에서 변경)</label><div class="chips">${fixedChips||'<span class="note">없음</span>'}</div>
-    <div class="row" style="margin-top:8px"><button class="btn danger" data-act="resetbans">밴 초기화</button></div>
-  </div>
+  return `${liveCard}${banCard}
   <div class="grid3">${pools}</div>
   <div class="card"><h2>맵</h2>
     ${maps||'<div class="note">맵 없음</div>'}
     <div class="row" style="margin-top:8px"><input type="text" data-bind="newMap" value="${esc(S.newMap)}" placeholder="맵 이름 추가" style="flex:1"><button class="btn" data-act="addmap">추가</button></div>
     <div class="res">선택 가능한 맵: ${avail.length?avail.join(', '):'아직 입력된 맵이 없음'}</div>
-    <div class="note">맵 선택 방식(누가 고르는지)은 규정 확인 후 반영 예정입니다. 게임 내 실제 맵 이름은 직접 추가해 주세요.</div>
+    <div class="note">맵 선택 방식은 대회 규정을 확인해 반영하세요. 게임 내 실제 맵 이름은 직접 추가해 주세요.</div>
+  </div>`;
+}
+
+function viewBroadcast(){
+  const L=S.live,bans=S.draft.bans,n=bans.length,next=n<DRAFT_ORDER.length?DRAFT_ORDER[n]:null;
+  const col=s=>DRAFT_ORDER.map((o,i)=>o===s?i:-1).filter(i=>i>=0).map(i=>{
+    const b=bans[i],cur=i===n;
+    return `<div class="slot${b?'':' empty'}${cur?' cur':''}"><span class="no">${i+1}</span><span>${b?esc(b.c):(cur?'선택 중…':'—')}</span></div>`;
+  }).join('');
+  const st=!String(L.mid).trim()?'매치 이름이 없습니다':(next?`${nameOf(next)} 밴 중 · ${n+1}/${DRAFT_ORDER.length}`:'밴 완료');
+  return `<div class="bc-wrap">
+    <div class="bc-head"><span>${esc(nameOf('A'))}</span><span class="bc-vs">VS</span><span>${esc(nameOf('B'))}</span></div>
+    <div class="bc-grid"><div>${col('A')}</div><div>${col('B')}</div></div>
+    <div class="bc-status">${esc(st)}</div>
+    <div class="bc-foot"><span>${esc(L.mid)} · ${esc(L.status)}</span><button class="bc-btn" data-act="exitbc">설정</button></div>
   </div>`;
 }
 
@@ -176,7 +232,7 @@ function viewTrack(){
     const p=S.players[i];
     const banned=s.c&&un.has(s.c);
     return `<div class="card"><h2>${esc(p.name)} ${s.lock?'<span class="lock">🔒 조합 고정</span>':''}</h2>
-      <label>캐릭터</label>${s.lock?`<select disabled><option>${esc(s.c)}</option></select>`:charSel('cur.'+i+'.c',s.c,un)}
+      <label>캐릭터</label>${s.lock?`<select disabled><option>${esc(s.c)}</option></select>`:charSel('cur.'+i+'.c',s.c,S.roster,un)}
       <label>오의</label><input type="text" data-bind="cur.${i}.u" value="${esc(s.u)}" ${s.lock?'disabled':''} placeholder="예: 기본 / 강화">
       <label>의상</label><input type="text" data-bind="cur.${i}.k" value="${esc(s.k)}" ${s.lock?'disabled':''} placeholder="예: 기본 / 학원">
       ${banned?'<div class="err">⚠ 상대가 밴한 캐릭터입니다. 선택하면 몰수패</div>':''}
@@ -186,8 +242,8 @@ function viewTrack(){
   const rows=S.log.slice().reverse().map(l=>`<tr><td>${esc(l.t)}</td><td>${esc(l.o||'-')}</td><td>${esc(l.p)}</td><td>${esc(l.c||'-')}</td><td><b>${esc(l.r)}</b></td></tr>`).join('');
   return `
   <div class="card"><h2>연전연승제 트래커</h2>
-    <div class="row"><b>전적 ${wins}승 ${losses}패</b><span class="note">이긴 선수는 오의·의상까지 조합이 고정되고, 지면 다시 바꿀 수 있습니다.</span></div>
-    <div class="row" style="margin-top:8px"><button class="btn danger" data-act="nextopp">다음 상대로 (밴·고정 초기화)</button></div>
+    <div class="row"><b>전적 ${wins}승 ${losses}패</b><span class="note">이긴 선수는 오의·의상까지 조합이 고정되고, 지면 다시 바꿀 수 있습니다. 이 탭은 내 화면에만 저장됩니다.</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn danger" data-act="nextopp">다음 상대로 (조합 고정 초기화)</button></div>
   </div>
   <div class="grid3">${slots}</div>
   <div class="card"><h2>기록</h2>${rows?`<table><tr><th>시각</th><th>상대</th><th>선수</th><th>캐릭터</th><th>결과</th></tr>${rows}</table>`:'<div class="note">아직 기록이 없습니다.</div>'}</div>`;
@@ -196,13 +252,13 @@ function viewTrack(){
 function viewSet(){
   const list=S.roster.map((c,i)=>`<div class="list-row"><span class="nm">${esc(c)}</span><label style="margin:0;display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-act="fixed" data-i="${i}"${S.fixed.includes(c)?' checked':''}>고정 밴</label><button class="btn" data-act="delchar" data-i="${i}">삭제</button></div>`).join('');
   return `
-  <div class="card"><h2>캐릭터 목록</h2>
-    <div class="note">이름은 제가 정리한 목록이라 게임 내 표기와 다를 수 있습니다. 틀린 건 삭제하고 아래에서 추가하세요. 스사마루·야하바는 대회 공지 기준 고정 밴으로 설정되어 있습니다.</div>
+  <div class="card"><h2>캐릭터 목록 (${S.roster.length}개)</h2>
+    <div class="note">이름은 게임 표기와 다를 수 있어요. 틀린 건 삭제하고 아래에서 추가하세요. 이 목록은 내 브라우저에만 저장됩니다.</div>
     <div class="row" style="margin:8px 0"><input type="text" data-bind="newChar" value="${esc(S.newChar)}" placeholder="캐릭터 이름 추가" style="flex:1"><button class="btn" data-act="addchar">추가</button></div>
     ${list}
   </div>
   <div class="card"><h2>백업 / 복원</h2>
-    <div class="note">이 브라우저에만 저장됩니다. 다른 기기나 팀원과 옮기려면 아래 내용을 복사해서 붙여넣으세요.</div>
+    <div class="note">내 브라우저에만 저장된 내용을 옮기려면 아래 내용을 복사해서 붙여넣으세요.</div>
     <textarea id="bk"></textarea>
     <div class="row" style="margin-top:8px"><button class="btn" data-act="export">현재 상태 보기</button><button class="btn" data-act="copy">복사</button><button class="btn" data-act="import">붙여넣은 내용 불러오기</button><button class="btn danger" data-act="reset">전체 초기화</button></div>
     <div class="note" id="bkmsg"></div>
@@ -210,11 +266,103 @@ function viewSet(){
 }
 
 function render(){
+  const bc=S.live.side==='S';
+  document.body.classList.toggle('bc',bc);
+  document.getElementById('hd').style.display=bc?'none':'';
+  if(bc){document.getElementById('tabs').innerHTML='';document.getElementById('app').innerHTML=viewBroadcast();return}
   const tabs=[['ban','밴픽'],['track','연전연승'],['set','설정']];
   document.getElementById('tabs').innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
   document.getElementById('app').innerHTML=S.tab==='ban'?viewBan():S.tab==='track'?viewTrack():viewSet();
 }
 function stamp(){return new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
+
+/* ---- 드래프트 연동 ---- */
+let timer=null,lastSig='',pending=false,lastWrite=0,expectLen=-1;
+const midKey=()=>String(S.live.mid).trim().replace(/[.$#\[\]\/]/g,'_');
+const base=()=>DB_URL.replace(/\/+$/,'')+'/matches/'+encodeURIComponent(midKey())+'/draft';
+function softRender(){
+  const a=document.activeElement;
+  if(a&&(a.tagName==='SELECT'||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type==='text'))){pending=true;return}
+  pending=false;
+  render();
+}
+function toArr(b){
+  if(!b)return [];
+  const a=Array.isArray(b)?b:Object.keys(b).sort((x,y)=>x-y).map(k=>b[k]);
+  return a.filter(x=>x&&x.s&&x.c);
+}
+function derive(){
+  const me=S.live.side;
+  if(me!=='A'&&me!=='B')return;
+  const op=me==='A'?'B':'A';
+  const mk=s=>{const a=S.draft.bans.filter(b=>b.s===s).map(b=>b.c);while(a.length<3)a.push('');return a.slice(0,3)};
+  S.ourBans=mk(me);S.theirBans=mk(op);
+  const nm=S.draft.names[op];if(nm)S.opp=nm;
+}
+function setStatus(){
+  const L=S.live;
+  if(!isLive())return;
+  const n=S.draft.bans.length,next=n<DRAFT_ORDER.length?DRAFT_ORDER[n]:null;
+  const role=L.side==='S'?'관전':'우리 '+L.side+'팀';
+  L.status='서버 연동 · 매치 '+L.mid+' · '+role+' · '+(next?(next+'팀 밴 차례 ('+(n+1)+'/'+DRAFT_ORDER.length+')'):'밴 완료');
+}
+async function api(method,path,body){
+  const r=await fetch(base()+path+'.json',{method,body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+}
+async function poll(){
+  try{
+    const r=await fetch(base()+'.json',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=(await r.json())||{};
+    const bans=toArr(j.bans),names=j.names||{};
+    if(Date.now()-lastWrite<3000&&bans.length!==expectLen){if(pending)softRender();return}
+    const sig=JSON.stringify([bans,names]);
+    if(sig===lastSig){if(pending)softRender();return}
+    lastSig=sig;
+    S.draft={names:{A:names.A||'',B:names.B||''},bans};
+    derive();setStatus();persist();softRender();
+  }catch(e){lastSig='';S.live.status='연결 오류: '+(e.message||e);softRender()}
+}
+function stopPoll(){if(timer){clearInterval(timer);timer=null}}
+function connect(reset){
+  stopPoll();lastSig='';
+  if(reset){S.draft={names:{A:'',B:''},bans:[]};S.live.pick='';}
+  if(!isLive()){S.live.status='';persist();render();return}
+  derive();S.live.status='연결 중…';persist();render();
+  poll();timer=setInterval(poll,2000);
+  writeName();
+}
+async function writeName(){
+  const L=S.live;
+  if(!isTeam()||!String(L.team).trim())return;
+  S.draft.names[L.side]=L.team.trim();
+  try{await api('PUT','/names/'+L.side,L.team.trim())}catch(e){}
+}
+async function confirmBan(){
+  const L=S.live,me=L.side,pick=L.pick,n=S.draft.bans.length;
+  if(!isTeam()||DRAFT_ORDER[n]!==me||!pick)return;
+  if(S.draft.bans.some(b=>b.s===me&&b.c===pick)){L.status='이미 밴한 캐릭터입니다.';render();return}
+  S.draft.bans.push({s:me,c:pick});L.pick='';
+  expectLen=n+1;lastWrite=Date.now();derive();setStatus();persist();render();
+  try{await api('PUT','/bans/'+n,{s:me,c:pick})}
+  catch(e){S.draft.bans.pop();expectLen=n;derive();L.status='저장 실패: '+(e.message||e);render()}
+}
+async function undoBan(){
+  const n=S.draft.bans.length-1;
+  if(n<0||S.draft.bans[n].s!==S.live.side)return;
+  const removed=S.draft.bans.pop();
+  expectLen=n;lastWrite=Date.now();derive();setStatus();persist();render();
+  try{await api('DELETE','/bans/'+n)}
+  catch(e){S.draft.bans.push(removed);expectLen=n+1;derive();S.live.status='취소 실패: '+(e.message||e);render()}
+}
+async function resetDraft(){
+  if(!window.confirm('이 매치의 밴을 전부 지울까요? 상대 화면과 방송 화면에서도 사라집니다.'))return;
+  const old=S.draft.bans;
+  S.draft.bans=[];expectLen=0;lastWrite=Date.now();derive();setStatus();persist();render();
+  try{await api('DELETE','/bans')}
+  catch(e){S.draft.bans=old;expectLen=old.length;derive();S.live.status='초기화 실패: '+(e.message||e);render()}
+}
 
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');
@@ -222,25 +370,16 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
   if(!b||b.type==='checkbox')return;
   const a=b.dataset.act,i=+b.dataset.i;
-  if(a==='mycode'){
-    const L=S.live;
-    if(!L.side){L.status='먼저 우리 쪽(A/B)을 고르세요.';render();return}
-    const code=btoa(unescape(encodeURIComponent(JSON.stringify({side:L.side,team:L.team||'',bans:S.ourBans,locked:!!L.myLocked,ts:Date.now()}))));
-    const t=document.getElementById('mc');t.value=code;t.select();
-    try{navigator.clipboard.writeText(code)}catch(x){}
+  if(a==='confirmban'){confirmBan();return}
+  else if(a==='undoban'){undoBan();return}
+  else if(a==='resetdraft'){resetDraft();return}
+  else if(a==='exitbc'){S.live.side='';stopPoll();S.live.status='';}
+  else if(a==='copylink'){
+    const url=location.origin+location.pathname+'?mid='+encodeURIComponent(String(S.live.mid).trim())+'&side='+b.dataset.s;
+    try{navigator.clipboard.writeText(url).then(()=>{b.textContent='복사됨'},()=>{b.textContent='직접 복사'})}catch(x){b.textContent='직접 복사'}
     return;
   }
-  else if(a==='applycode'){
-    try{
-      const v=JSON.parse(decodeURIComponent(escape(atob(document.getElementById('oc').value.trim()))));
-      if(!(v&&(v.side==='A'||v.side==='B')&&Array.isArray(v.bans)))throw new Error('bad');
-      if(v.side===S.live.side){S.live.status='같은 쪽 코드입니다. 상대가 보낸 코드를 붙여넣으세요.'}
-      else{remote[v.side]=v;applyRemote()}
-    }catch(x){S.live.status='코드를 읽지 못했습니다.'}
-  }
-  else if(a==='lock'){S.live.myLocked=true;pushMine();}
-  else if(a==='unlock'){if(!S.live.oppLocked){S.live.myLocked=false;pushMine();}}
-  else if(a==='resetbans'){S.ourBans=['','',''];if(!isLive())S.theirBans=['','',''];else{S.live.myLocked=false;pushMine();}}
+  else if(a==='resetbans'){S.ourBans=['','',''];S.theirBans=['','',''];}
   else if(a==='addmap'){const n=S.newMap.trim();if(n)S.maps.push({name:n,ex:false});S.newMap='';}
   else if(a==='delmap'){S.maps.splice(i,1);}
   else if(a==='addchar'){const n=S.newChar.trim();if(n&&!S.roster.includes(n))S.roster.push(n);S.newChar='';}
@@ -250,17 +389,17 @@ document.addEventListener('click',e=>{
     S.log.push({t:stamp(),o:S.opp,p:S.players[i].name,c:s.c,r:a==='win'?'승':'패'});
     s.lock=a==='win';
   }
-  else if(a==='nextopp'){S.ourBans=['','',''];if(!isLive())S.theirBans=['','',''];else{S.live.myLocked=false;pushMine();}S.opp='';S.cur.forEach(s=>s.lock=false);}
+  else if(a==='nextopp'){S.opp='';S.cur.forEach(s=>s.lock=false);if(!isTeam()){S.ourBans=['','',''];S.theirBans=['','',''];}}
   else if(a==='export'||a==='copy'){
     const t=document.getElementById('bk');t.value=JSON.stringify(S);
     if(a==='copy'){t.select();try{navigator.clipboard.writeText(t.value).then(()=>{document.getElementById('bkmsg').textContent='복사했습니다.'},()=>{document.getElementById('bkmsg').textContent='직접 선택해서 복사하세요.'})}catch(x){document.getElementById('bkmsg').textContent='직접 선택해서 복사하세요.'}}
     return;
   }
   else if(a==='import'){
-    try{const o=JSON.parse(document.getElementById('bk').value);S=Object.assign(defaults(),o);}
+    try{const o=JSON.parse(document.getElementById('bk').value);S=Object.assign(defaults(),o);S.live=Object.assign(defaults().live,S.live||{});S.draft=Object.assign(defaults().draft,S.draft||{});}
     catch(x){document.getElementById('bkmsg').textContent='내용을 읽지 못했습니다.';return}
   }
-  else if(a==='reset'){S=defaults();S.tab='set';}
+  else if(a==='reset'){stopPoll();S=defaults();S.tab='set';}
   persist();render();
 });
 document.addEventListener('change',e=>{
@@ -270,78 +409,28 @@ document.addEventListener('change',e=>{
     S.fixed=t.checked?Array.from(new Set([...S.fixed,c])):S.fixed.filter(x=>x!==c);
     persist();render();return;
   }
-  if(t.dataset.bindChk){setPath(S,t.dataset.bindChk,t.checked);if(t.dataset.bindChk==='live.hide')applyRemote();persist();render();return}
+  if(t.dataset.bindChk){setPath(S,t.dataset.bindChk,t.checked);persist();render();return}
   if(t.dataset.bind){
     const p=t.dataset.bind;
     setPath(S,p,t.value);persist();
     if(p==='live.mid'||p==='live.side'){connect(true);return}
-    if(p.startsWith('ourBans.')||p==='live.team')pushMine();
+    if(p==='live.team'){writeName();}
     render();
   }
 });
 
-/* ---- 양 팀 연동 ---- */
-let timer=null,remote={},lastPush=0,lastSig='',pending=false;
-const online=()=>!!DB_URL;
-const isLive=()=>!!(S.live.side&&String(S.live.mid).trim());
-const midKey=()=>String(S.live.mid).trim().replace(/[.$#\[\]\/]/g,'_');
-const base=()=>DB_URL.replace(/\/+$/,'')+'/matches/'+encodeURIComponent(midKey());
-function softRender(){
-  const a=document.activeElement;
-  if(a&&(a.tagName==='SELECT'||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type==='text'))){pending=true;return}
-  pending=false;
-  render();
-}
-function applyRemote(){
-  const L=S.live;
-  if(!isLive())return;
-  const me=L.side,ot=me==='A'?'B':'A';
-  const mine=remote[me],o=remote[ot];
-  if(mine&&Date.now()-lastPush>3000){S.ourBans=(mine.bans||['','','']).slice(0,3);L.myLocked=!!mine.locked}
-  L.oppLocked=!!(o&&o.locked);
-  L.oppTeam=(o&&o.team)||'';
-  const reveal=!L.hide||(L.myLocked&&L.oppLocked);
-  S.theirBans=(o&&reveal)?(o.bans||['','','']).slice(0,3).map(x=>x||''):['','',''];
-  if(L.oppTeam)S.opp=L.oppTeam;
-  L.status=(online()?'서버 연동 · ':'코드 교환 · ')+'매치 '+L.mid+' · 우리 '+me+'쪽 '+(L.myLocked?'확정':'미확정')+' · 상대 '+(o?(L.oppLocked?'확정':'입력 중'):'아직 접속 전')+(reveal?'':' · 상대 밴은 양 팀 확정 후 공개');
-}
-function stopPoll(){if(timer){clearInterval(timer);timer=null}}
-async function poll(){
-  try{
-    const r=await fetch(base()+'/sides.json',{cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const j=await r.json();
-    const sig=JSON.stringify(j||{});
-    remote=j||{};
-    if(sig===lastSig){if(pending)softRender();return}
-    lastSig=sig;
-    applyRemote();persist();softRender();
-  }catch(e){lastSig='';S.live.status='연결 오류: '+(e.message||e);softRender()}
-}
-function connect(reset){
-  stopPoll();remote={};lastSig='';
-  const L=S.live;L.myLocked=false;L.oppLocked=false;L.oppTeam='';
-  if(!isLive()){L.status='';persist();render();return}
-  if(reset){S.ourBans=['','',''];S.theirBans=['','',''];}
-  if(!online()){L.status='코드 교환 모드 · 내 밴 코드를 복사해 상대에게 보내고, 상대 코드를 붙여넣으세요.';persist();render();return}
-  L.status='연결 중…';persist();render();
-  poll();timer=setInterval(poll,2000);
-}
-async function pushMine(){
-  if(!isLive()||!online())return;
-  const L=S.live;
-  lastPush=Date.now();
-  try{
-    const r=await fetch(base()+'/sides/'+L.side+'.json',{method:'PUT',body:JSON.stringify({side:L.side,team:L.team||'',bans:S.ourBans.slice(),locked:!!L.myLocked,ts:Date.now()})});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    lastPush=Date.now();
-  }catch(e){L.status='저장 실패: '+(e.message||e);softRender()}
-}
-
 loadLocal();
-S.live.status='';S.live.myLocked=false;S.live.oppLocked=false;
+S.live.status='';
+(function(){
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get('mid'))S.live.mid=q.get('mid');
+    if(['A','B','S'].includes(q.get('side')))S.live.side=q.get('side');
+    if(q.get('bg')==='transparent')document.documentElement.classList.add('tp');
+  }catch(e){}
+})();
 render();
-if(S.live.side)connect(false);
+if(isLive())connect(false);
 </script>
 </body>
 </html>
