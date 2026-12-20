@@ -1,436 +1,181 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>혈풍담2 대회 밴픽 보드</title>
+<title>혈풍담2 밴 보드</title>
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a66;--line:#dcdad4;--accent:#b3261e;--ok:#1f7a45;--warn:#a15c00;--chip:#ece9e2}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#201f1e;--ink:#eeece6;--mute:#a09e97;--line:#383633;--accent:#ff7b72;--ok:#5fcf8d;--warn:#f0b04a;--chip:#2e2c29}}
+:root{
+  --bg:#0f1117; --panel:#171a23; --line:#2a2f3d; --text:#e9ecf3; --dim:#8b93a7;
+  --l:#4aa3ff; --r:#ff6b6b; --ok:#3ddc97;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;letter-spacing:.5px}
+header .sp{flex:1}
+button{background:#232838;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+button:hover:not(:disabled){background:#2d3448}
+button:disabled{opacity:.4;cursor:default}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:16px;padding:16px 20px}
+.match{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.mtitle{font-size:12px;color:var(--dim);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.mtitle .sp{flex:1}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.team{border:2px solid var(--line);border-radius:12px;padding:8px 10px;transition:.15s}
+.team.L{--c:var(--l)} .team.R{--c:var(--r)}
+.team.turn{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+.team input{width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);color:var(--c);font:inherit;font-size:20px;font-weight:700;padding:2px 0;outline:none}
+.slots{display:flex;gap:8px;margin-top:8px}
+.slot{width:74px;height:74px;border-radius:10px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;position:relative;overflow:hidden}
+.slot img{width:100%;height:100%;object-fit:cover}
+.slot .no{position:absolute;left:3px;top:3px;background:var(--c);color:#000;font-weight:800;font-size:11px;border-radius:5px;padding:0 5px}
+.slot .nm{position:absolute;left:0;right:0;bottom:0;background:#000b;font-size:10px;text-align:center;padding:1px}
+.vs{display:flex;align-items:center;font-weight:800;color:var(--dim)}
+.status{margin:10px 0;text-align:center;font-size:15px;min-height:22px}
+.status b{padding:1px 8px;border-radius:6px;color:#000}
+.status .L{background:var(--l)} .status .R{background:var(--r)}
+.status.done{color:var(--ok)}
+.ctrl{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+.ctrl .sp{flex:1}
+.glabel{font-size:12px;color:var(--dim);margin:10px 0 4px;border-left:3px solid var(--line);padding-left:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.cell{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;background:#000;border:2px solid transparent;aspect-ratio:1/1}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell:hover:not(.banned){border-color:#fff8}
+.cell .cap{position:absolute;left:0;right:0;bottom:0;background:#000b;font-size:10px;line-height:1.2;text-align:center;padding:2px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell.banned{cursor:not-allowed}
+.cell.banned img{filter:grayscale(1) brightness(.35)}
+.cell.banned::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;text-shadow:0 0 6px #000;font-weight:800}
+.cell .bd{position:absolute;right:3px;top:3px;z-index:2;font-size:11px;font-weight:800;color:#000;border-radius:5px;padding:0 5px}
+.cell .bd.L{background:var(--l)} .cell .bd.R{background:var(--r)}
+.locked .cell:not(.banned){opacity:.55;cursor:default}
+body.obs header,body.obs .ctrl,body.obs .team input{pointer-events:none}
+body.obs header button,body.obs .ctrl{display:none}
+body.obs .team input{border-bottom-color:transparent}
 </style>
 </head>
 <body>
-<style>
-header{padding:16px 16px 0;max-width:960px;margin:0 auto}
-h1{font-size:19px;margin:0 0 4px}
-.sub{color:var(--mute);font-size:13px;margin:0 0 12px}
-nav{display:flex;gap:6px;max-width:960px;margin:0 auto;padding:0 16px 8px;flex-wrap:wrap}
-nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
-nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-main{max-width:960px;margin:0 auto;padding:0 16px 40px;display:grid;gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-.card h2{font-size:15px;margin:0 0 10px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-@media (max-width:700px){.grid2,.grid3{grid-template-columns:1fr}}
-label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px}
-select,input[type=text],textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
-textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:12px}
-select:disabled,input:disabled{opacity:.55}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px}
-.chip.ban{color:var(--accent);font-weight:600}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
-.btn:disabled{opacity:.45;cursor:default}
-.btn.win{border-color:var(--ok);color:var(--ok)}
-.btn.lose,.btn.danger{border-color:var(--accent);color:var(--accent)}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.res{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--chip);font-size:14px}
-.res.bad{color:var(--accent)}
-.warn{color:var(--warn);font-size:13px;margin-top:6px}
-.err{color:var(--accent);font-size:13px;margin-top:6px;font-weight:600}
-.lock{color:var(--ok);font-size:13px;font-weight:600}
-.pool-item{display:flex;gap:6px;align-items:center;margin-top:6px}
-.pool-item span.n{width:34px;font-size:12px;color:var(--mute);flex:none}
-.pool-item.dead select{text-decoration:line-through;color:var(--accent)}
-.note{font-size:12px;color:var(--mute);margin-top:6px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
-.list-row{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
-.list-row .nm{flex:1}
-.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
-@media (max-width:700px){.steps{grid-template-columns:repeat(3,1fr)}}
-.step{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
-.step .n{font-size:11px;color:var(--mute)}
-.step.mine{border-color:var(--ok)}
-.step.cur{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn) inset}
-.linkrow{display:flex;gap:6px;align-items:center;margin-top:6px}
-.linkrow span{width:70px;font-size:12px;color:var(--mute);flex:none}
-.linkrow input{font-size:12px}
-</style>
-<style>
-/* 방송용 화면 */
-body.bc{background:#0f0f12;color:#fff}
-.tp body.bc{background:transparent}
-body.bc main{max-width:1280px;padding:0 24px 24px}
-.bc-wrap{padding-top:24px}
-.bc-head{display:flex;justify-content:space-between;align-items:center;font-size:38px;font-weight:800;gap:16px}
-.bc-head span{flex:1}
-.bc-head span:last-child{text-align:right}
-.bc-head .bc-vs{flex:none;font-size:22px;opacity:.55;font-weight:600;text-align:center}
-.bc-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}
-.slot{height:92px;border-radius:14px;background:#1e1e26;display:flex;align-items:center;gap:18px;padding:0 24px;font-size:32px;font-weight:700;margin-bottom:14px;border:3px solid transparent}
-.slot .no{font-size:20px;opacity:.55;width:34px;flex:none}
-.slot.empty{opacity:.45}
-.slot.cur{border-color:#ffb020;opacity:1}
-.bc-status{margin-top:16px;font-size:26px;text-align:center;color:#ffb020;font-weight:700}
-.bc-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:12px;opacity:.45}
-.bc-btn{background:none;border:1px solid #555;color:#aaa;border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit}
-</style>
-
-<header id="hd">
-<h1>혈풍담2 대회 밴픽 보드</h1>
-<p class="sub">드래프트 밴(A 1 → B 2 → A 2 → B 1) · 같은 캐릭터 중복 가능 · 연전연승제(승리 시 오의·의상 조합 고정)</p>
+<header>
+  <h1>히노카미 혈풍담 2 · 밴 보드</h1>
+  <span class="sp"></span>
+  <span style="font-size:12px;color:var(--dim)">밴 순서: 선밴 1 → 후밴 2 → 선밴 2 → 후밴 1</span>
+  <button id="resetAll">전체 초기화</button>
 </header>
-<nav id="tabs"></nav>
-<main id="app"></main>
-
+<main id="main"></main>
 <script>
-/* Firebase Realtime Database 주소 */
-const DB_URL='https://banpick-dc317-default-rtdb.asia-southeast1.firebasedatabase.app';
-/* 드래프트 밴 순서: 한 칸이 밴 1개. A가 먼저 시작 */
-const DRAFT_ORDER=['A','B','B','A','A','B'];
-const KEY='hc2-banpick-v1';
-const RV=3;
-const ROSTER=['탄지로','탄지로(히노카미 카구라)','탄지로(유곽편)','탄지로(도공마을편)','탄지로(무한성)','네즈코','네즈코(성장형)','젠이츠','젠이츠(유곽편)','젠이츠(무한성)','이노스케','이노스케(유곽편)','사비토','마코모','우로코다키','무라타','겐야','기유','기유(무한성)','시노부','시노부(무한성)','렌고쿠','우즈이','무이치로','미츠리','오바나이','사네미','교메이','루이','엔무','아카자','아카자(무한성)','다키','규타로','다키&규타로','교코','소하쿠텐','유시로&타마요','히나츠루·마키오·스마','요리이치 타입 제로','야하바','스사마루','야하바&스사마루','카이가쿠','무잔','도우마','귀멸학원 탄지로','귀멸학원 네즈코','귀멸학원 젠이츠','귀멸학원 이노스케','귀멸학원 기유','귀멸학원 시노부','귀멸학원 렌고쿠','귀멸학원 우즈이'];
-const FIXED=['야하바','스사마루','야하바&스사마루'];
-const defaults=()=>({
-  tab:'ban',
-  players:[{name:'나',pool:['','','','']},{name:'팀원 2',pool:['','','','']},{name:'팀원 3',pool:['','','','']}],
-  ourBans:['','',''],theirBans:['','',''],
-  roster:ROSTER.slice(),fixed:FIXED.slice(),
-  maps:[{name:'렉 걸리는 맵 (이름 입력)',ex:true},{name:'귀살대 본부(낮)',ex:true},{name:'귀살대 본부(밤)',ex:true},{name:'무한성',ex:true}],
-  opp:'',cur:[{c:'',u:'',k:'',lock:false},{c:'',u:'',k:'',lock:false},{c:'',u:'',k:'',lock:false}],
-  log:[],newMap:'',newChar:'',rv:0,
-  live:{mid:'match1',side:'',team:'',pick:'',status:''},
-  draft:{names:{A:'',B:''},bans:[]}
-});
-let S=defaults();
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function loadLocal(){
-  try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(defaults(),JSON.parse(r))}catch(e){}
-  S.live=Object.assign(defaults().live,S.live||{});
-  S.draft=Object.assign(defaults().draft,S.draft||{});
-  if(!['','A','B','S'].includes(S.live.side))S.live.side='';
-  if(S.rv!==RV){ROSTER.forEach(c=>{if(!S.roster.includes(c))S.roster.push(c)});S.rv=RV}
-}
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function setPath(o,p,v){const ks=p.split('.');const l=ks.pop();const t=ks.reduce((a,k)=>a[k],o);t[l]=v}
+const CHARS=[{"file": "탄지로_물의호흡", "name": "탄지로 (물의호흡)", "side": "s"}, {"file": "탄지로_히노카미카구라", "name": "탄지로 (히노카미카구라)", "side": "s"}, {"file": "탄지로_유곽편", "name": "탄지로 (유곽편)", "side": "s"}, {"file": "탄지로_도공마을", "name": "탄지로 (도공마을)", "side": "s"}, {"file": "네즈코", "name": "네즈코", "side": "s"}, {"file": "네즈코_혈귀화", "name": "네즈코 (혈귀화)", "side": "s"}, {"file": "젠이츠", "name": "젠이츠", "side": "s"}, {"file": "젠이츠_유곽편", "name": "젠이츠 (유곽편)", "side": "s"}, {"file": "이노스케", "name": "이노스케", "side": "s"}, {"file": "이노스케_유곽편", "name": "이노스케 (유곽편)", "side": "s"}, {"file": "사비토", "name": "사비토", "side": "s"}, {"file": "마코모", "name": "마코모", "side": "s"}, {"file": "사콘지", "name": "사콘지", "side": "s"}, {"file": "무라타", "name": "무라타", "side": "s"}, {"file": "겐야", "name": "겐야", "side": "s"}, {"file": "기유", "name": "기유", "side": "s"}, {"file": "시노부", "name": "시노부", "side": "s"}, {"file": "렌고쿠", "name": "렌고쿠", "side": "s"}, {"file": "우즈이", "name": "우즈이", "side": "s"}, {"file": "무이치로", "name": "무이치로", "side": "s"}, {"file": "미츠리", "name": "미츠리", "side": "s"}, {"file": "오바나이", "name": "오바나이", "side": "s"}, {"file": "사네미", "name": "사네미", "side": "s"}, {"file": "교메이", "name": "교메이", "side": "s"}, {"file": "타마요_유시로", "name": "타마요 & 유시로", "side": "s"}, {"file": "히나츠루", "name": "히나츠루", "side": "s"}, {"file": "요리이치영식", "name": "요리이치영식", "side": "s"}, {"file": "야하바", "name": "야하바", "side": "d"}, {"file": "스사마루", "name": "스사마루", "side": "d"}, {"file": "야하바_스사마루", "name": "야하바 & 스사마루", "side": "d"}, {"file": "루이", "name": "루이", "side": "d"}, {"file": "엔무", "name": "엔무", "side": "d"}, {"file": "아카자", "name": "아카자", "side": "d"}, {"file": "다키", "name": "다키", "side": "d"}, {"file": "규타로", "name": "규타로", "side": "d"}, {"file": "규타로&다키", "name": "규타로 & 다키", "side": "d"}, {"file": "교코", "name": "교코", "side": "d"}, {"file": "조하쿠텐", "name": "조하쿠텐", "side": "d"}, {"file": "탄지로_학원", "name": "탄지로 (학원)", "side": "g"}, {"file": "네즈코_학원", "name": "네즈코 (학원)", "side": "g"}, {"file": "젠이츠_학원", "name": "젠이츠 (학원)", "side": "g"}, {"file": "이노스케_학원", "name": "이노스케 (학원)", "side": "g"}, {"file": "기유_학원", "name": "기유 (학원)", "side": "g"}, {"file": "시노부_학원", "name": "시노부 (학원)", "side": "g"}, {"file": "렌고쿠_학원", "name": "렌고쿠 (학원)", "side": "g"}, {"file": "우즈이텐겐_학원", "name": "우즈이텐겐 (학원)", "side": "g"}, {"file": "키부츠지무잔", "name": "키부츠지무잔", "side": "d"}, {"file": "카이가쿠", "name": "카이가쿠", "side": "d"}, {"file": "젠이츠(무한성)", "name": "젠이츠 (무한성)", "side": "s"}, {"file": "아카자_무한성", "name": "아카자 (무한성)", "side": "d"}, {"file": "탄지로(무한성)", "name": "탄지로 (무한성)", "side": "s"}, {"file": "기유(무한성)", "name": "기유 (무한성)", "side": "s"}, {"file": "도우마", "name": "도우마", "side": "d"}, {"file": "시노부_무한성", "name": "시노부 (무한성)", "side": "s"}];
+const SEQ=[0,1,1,0,0,1];            // 0 = 선밴 팀, 1 = 후밴 팀
+const KEY='hk2-banboard-v1';
+const MATCHES=[['A팀','B팀'],['C팀','D팀']];
+const GROUPS=[['s','귀살대'],['d','귀'],['g','학원 · 특별']];
+const $=(s,r=document)=>r.querySelector(s);
+const imgSrc=c=>'icons/'+encodeURIComponent(c.file)+'.png';
+const cid=Object.fromEntries(CHARS.map(c=>[c.file,c]));
 
-const ours=()=>new Set([...S.theirBans,...S.fixed].filter(Boolean)); // 우리 쪽 사용 불가
-const isTeam=()=>S.live.side==='A'||S.live.side==='B';
-const isLive=()=>!!(S.live.side&&String(S.live.mid).trim());
-const nameOf=s=>(S.draft.names[s]||(s+'팀'));
+function fresh(i){return {name:[...MATCHES[i]],first:0,bans:[],dup:false}}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(S)||S.length!==MATCHES.length||S.some(m=>!m||!Array.isArray(m.bans)))S=MATCHES.map((_,i)=>fresh(i));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(new URLSearchParams(location.search).has('obs'))document.body.classList.add('obs');
 
-function charSel(path,val,list,banned){
-  const opts=['<option value="">—</option>'].concat(list.map(c=>`<option value="${esc(c)}"${c===val?' selected':''}>${esc(c)}${banned&&banned.has(c)?' (밴)':''}</option>`));
-  if(val&&!list.includes(val))opts.push(`<option value="${esc(val)}" selected>${esc(val)}</option>`);
-  return `<select data-bind="${path}">${opts.join('')}</select>`;
-}
-const orderTxt=(()=>{const g=[];DRAFT_ORDER.forEach(s=>{if(g.length&&g[g.length-1][0]===s)g[g.length-1][1]++;else g.push([s,1])});return g.map(([s,k])=>s+' '+k+'개').join(' → ')})();
+// team index (0 left / 1 right) who bans at step k
+const teamAt=(m,k)=>m.first===0?SEQ[k]:1-SEQ[k];
+const side=t=>t===0?'L':'R';
 
-function viewBan(){
-  const L=S.live,un=ours(),team=isTeam(),on=isLive();
-  const me=L.side;
-  const linkBase=location.origin+location.pathname;
-  const lk=s=>linkBase+'?mid='+encodeURIComponent(String(L.mid).trim())+'&side='+s;
-  const links=String(L.mid).trim()?`<details style="margin-top:8px"><summary>링크 만들기 (팀·방송용)</summary>
-    ${[['A','A팀 링크'],['B','B팀 링크'],['S','방송(관전) 링크']].map(([s,n])=>`<div class="linkrow"><span>${n}</span><input type="text" readonly value="${esc(lk(s))}"><button class="btn" data-act="copylink" data-s="${s}">복사</button></div>`).join('')}
-    <div class="note">방송 링크 끝에 <b>&amp;bg=transparent</b>를 붙이면 배경이 투명해져서 OBS 브라우저 소스에 쓰기 좋아요. 방송 링크는 읽기 전용입니다.</div></details>`:'';
-  const liveCard=`<div class="card"><h2>경기 연동</h2>
-    <div class="grid2">
-      <div><label>매치 이름 (양 팀·방송이 똑같이, 대소문자·띄어쓰기까지)</label><input type="text" data-bind="live.mid" value="${esc(L.mid)}"></div>
-      <div><label>우리 팀 이름</label><input type="text" data-bind="live.team" value="${esc(L.team)}" ${team?'':'disabled'}></div>
-    </div>
-    <label>내 역할</label>
-    <select data-bind="live.side">
-      <option value="">연동 안 함 (혼자 연습)</option>
-      <option value="A"${me==='A'?' selected':''}>A팀 (먼저 밴)</option>
-      <option value="B"${me==='B'?' selected':''}>B팀 (나중에 밴)</option>
-      <option value="S"${me==='S'?' selected':''}>관전 (방송용)</option>
-    </select>
-    <div class="res">${esc(on?(L.status||'연결 중…'):'연동 안 함 (이 기기에만 저장)')}</div>
-    ${links}
-  </div>`;
-  const fixedChips=S.fixed.map(c=>`<span class="chip ban">${esc(c)}</span>`).join('');
-  let banCard;
-  if(team&&on){
-    const bans=S.draft.bans,n=bans.length,next=n<DRAFT_ORDER.length?DRAFT_ORDER[n]:null;
-    const steps=DRAFT_ORDER.map((s,i)=>{const b=bans[i];const cur=i===n;return `<div class="step${cur?' cur':''}${s===me?' mine':''}"><span class="n">${i+1}번 · ${esc(nameOf(s))}</span><b>${b?esc(b.c):(cur?'…':'—')}</b></div>`}).join('');
-    let turn;
-    if(!next)turn='<div class="res"><b>밴 완료.</b> 아래에서 출전 캐릭터를 확인하세요.</div>';
-    else if(next===me){
-      const myb=new Set(bans.filter(b=>b.s===me).map(b=>b.c));
-      const list=S.roster.filter(c=>!S.fixed.includes(c)&&!myb.has(c));
-      turn=`<div class="res"><b>내 차례</b> (${n+1}/${DRAFT_ORDER.length})</div><label>밴할 캐릭터 (상대가 쓰지 못합니다)</label>${charSel('live.pick',L.pick,list,null)}<div class="row" style="margin-top:8px"><button class="btn win" data-act="confirmban"${L.pick?'':' disabled'}>밴 확정</button></div>`;
-    }else turn=`<div class="res">${esc(nameOf(next))} 밴 차례 (${n+1}/${DRAFT_ORDER.length}) — 기다리는 중…</div>`;
-    const last=bans[n-1],canUndo=last&&last.s===me;
-    banCard=`<div class="card"><h2>드래프트 밴 (${esc(orderTxt)})</h2>
-      <div class="steps">${steps}</div>${turn}
-      <div class="row" style="margin-top:8px">${canUndo?'<button class="btn" data-act="undoban">내 마지막 밴 취소</button>':''}${n>0?'<button class="btn danger" data-act="resetdraft">밴 전체 초기화</button>':''}</div>
-      <label>고정 밴 (설정에서 변경)</label><div class="chips">${fixedChips||'<span class="note">없음</span>'}</div>
-      <div class="note">우리가 건 밴: ${esc(S.ourBans.filter(Boolean).join(', ')||'-')} · 상대가 건 밴: ${esc(S.theirBans.filter(Boolean).join(', ')||'-')}</div>
-    </div>`;
-  }else{
-    const sel=key=>S[key].map((v,i)=>`<label>${i+1}번째 밴</label>${charSel(key+'.'+i,v,S.roster,null)}`).join('');
-    banCard=`<div class="card"><h2>밴 직접 입력 (연동 안 할 때)</h2>
-      <div class="grid2">
-        <div><b>우리가 거는 밴</b> <span class="note">→ 상대가 사용 불가</span>${sel('ourBans')}</div>
-        <div><b>상대가 거는 밴</b> <span class="note">→ 우리가 사용 불가</span>${sel('theirBans')}</div>
-      </div>
-      <label>고정 밴 (설정에서 변경)</label><div class="chips">${fixedChips||'<span class="note">없음</span>'}</div>
-      <div class="row" style="margin-top:8px"><button class="btn danger" data-act="resetbans">밴 초기화</button></div>
-    </div>`;
-  }
-  const pools=S.players.map((p,pi)=>{
-    const items=p.pool.map((c,i)=>{
-      const dead=c&&un.has(c);
-      return `<div class="pool-item${dead?' dead':''}"><span class="n">${i===0?'주캐':i+'순위'}</span>${charSel('players.'+pi+'.pool.'+i,c,S.roster,un)}</div>`;
-    }).join('');
-    const idx=p.pool.findIndex(c=>c&&!un.has(c));
-    const filled=p.pool.some(Boolean);
-    let res;
-    if(!filled)res=`<div class="res">풀을 입력하세요</div>`;
-    else if(idx<0)res=`<div class="res bad">풀 소진 — 쓸 수 있는 캐릭터가 없음. 보강 필요</div>`;
-    else res=`<div class="res">출전: <b>${esc(p.pool[idx])}</b>${idx>0?` <span class="warn">(${idx}순위로 밀림)</span>`:''}</div>`;
-    return `<div class="card"><h2><input type="text" data-bind="players.${pi}.name" value="${esc(p.name)}" style="font-weight:600"></h2>${items}${res}</div>`;
-  }).join('');
-  const maps=S.maps.map((m,i)=>`<div class="list-row"><input type="checkbox" data-bind-chk="maps.${i}.ex"${m.ex?' checked':''} title="제외"><span class="nm">${esc(m.name)}</span><span class="note">${m.ex?'제외':'선택 가능'}</span><button class="btn" data-act="delmap" data-i="${i}">삭제</button></div>`).join('');
-  const avail=S.maps.filter(m=>!m.ex).map(m=>esc(m.name));
-  return `${liveCard}${banCard}
-  <div class="grid3">${pools}</div>
-  <div class="card"><h2>맵</h2>
-    ${maps||'<div class="note">맵 없음</div>'}
-    <div class="row" style="margin-top:8px"><input type="text" data-bind="newMap" value="${esc(S.newMap)}" placeholder="맵 이름 추가" style="flex:1"><button class="btn" data-act="addmap">추가</button></div>
-    <div class="res">선택 가능한 맵: ${avail.length?avail.join(', '):'아직 입력된 맵이 없음'}</div>
-    <div class="note">맵 선택 방식은 대회 규정을 확인해 반영하세요. 게임 내 실제 맵 이름은 직접 추가해 주세요.</div>
-  </div>`;
+function build(mi){
+  const el=document.createElement('section');el.className='match';el.id='m'+mi;
+  el.innerHTML=`
+   <div class="mtitle"><span>MATCH ${mi+1}</span><span class="sp"></span></div>
+   <div class="teams">
+     <div class="team L"><input data-t="0" maxlength="14"><div class="slots" data-s="0"></div></div>
+     <div class="vs">VS</div>
+     <div class="team R"><input data-t="1" maxlength="14"><div class="slots" data-s="1"></div></div>
+   </div>
+   <div class="status"></div>
+   <div class="ctrl">
+     <button data-a="undo">되돌리기</button>
+     <button data-a="swap">선밴 교체</button>
+     <button data-a="reset">이 경기 초기화</button>
+     <span class="sp"></span>
+     <label><input type="checkbox" data-a="dup"> 같은 아이콘 중복 밴 허용</label>
+   </div>
+   <div class="gwrap"></div>`;
+  const gw=$('.gwrap',el);
+  GROUPS.forEach(([g,label])=>{
+    const list=CHARS.filter(c=>c.side===g); if(!list.length)return;
+    gw.insertAdjacentHTML('beforeend',`<div class="glabel">${label}</div><div class="grid" data-g="${g}"></div>`);
+    const grid=$(`.grid[data-g="${g}"]`,gw);
+    list.forEach(c=>{
+      const d=document.createElement('div');d.className='cell';d.dataset.f=c.file;d.title=c.name;
+      d.innerHTML=`<img loading="lazy" alt="${c.name}" src="${imgSrc(c)}"><div class="cap">${c.name}</div>`;
+      grid.appendChild(d);
+    });
+  });
+  el.addEventListener('click',e=>{
+    const m=S[mi];
+    const cell=e.target.closest('.cell');
+    if(cell){ if(m.bans.length>=SEQ.length)return;
+      const f=cell.dataset.f; if(!m.dup&&m.bans.includes(f))return;
+      m.bans.push(f); save(); paint(mi); return; }
+    const b=e.target.closest('button'); if(!b)return;
+    const a=b.dataset.a;
+    if(a==='undo')m.bans.pop();
+    else if(a==='swap'&&!m.bans.length)m.first=1-m.first;
+    else if(a==='reset'){ if(!m.bans.length||confirm('이 경기의 밴을 초기화할까요?'))S[mi]={...fresh(mi),name:m.name,dup:m.dup}; }
+    save(); paint(mi);
+  });
+  el.addEventListener('change',e=>{
+    const m=S[mi],t=e.target;
+    if(t.dataset.t!==undefined){m.name[+t.dataset.t]=t.value.trim()||MATCHES[mi][+t.dataset.t];save();paint(mi);}
+    else if(t.dataset.a==='dup'){m.dup=t.checked;save();paint(mi);}
+  });
+  $('#main').appendChild(el);
 }
 
-function viewBroadcast(){
-  const L=S.live,bans=S.draft.bans,n=bans.length,next=n<DRAFT_ORDER.length?DRAFT_ORDER[n]:null;
-  const col=s=>DRAFT_ORDER.map((o,i)=>o===s?i:-1).filter(i=>i>=0).map(i=>{
-    const b=bans[i],cur=i===n;
-    return `<div class="slot${b?'':' empty'}${cur?' cur':''}"><span class="no">${i+1}</span><span>${b?esc(b.c):(cur?'선택 중…':'—')}</span></div>`;
-  }).join('');
-  const st=!String(L.mid).trim()?'매치 이름이 없습니다':(next?`${nameOf(next)} 밴 중 · ${n+1}/${DRAFT_ORDER.length}`:'밴 완료');
-  return `<div class="bc-wrap">
-    <div class="bc-head"><span>${esc(nameOf('A'))}</span><span class="bc-vs">VS</span><span>${esc(nameOf('B'))}</span></div>
-    <div class="bc-grid"><div>${col('A')}</div><div>${col('B')}</div></div>
-    <div class="bc-status">${esc(st)}</div>
-    <div class="bc-foot"><span>${esc(L.mid)} · ${esc(L.status)}</span><button class="bc-btn" data-act="exitbc">설정</button></div>
-  </div>`;
+function paint(mi){
+  const m=S[mi],el=$('#m'+mi),n=m.bans.length,done=n>=SEQ.length;
+  el.classList.toggle('locked',done);
+  // team names + whose turn
+  el.querySelectorAll('.team').forEach((tel,t)=>{
+    const inp=$('input',tel); if(document.activeElement!==inp)inp.value=m.name[t];
+    tel.classList.toggle('turn',!done&&teamAt(m,n)===t);
+  });
+  // slots: each team's bans in order
+  [0,1].forEach(t=>{
+    const box=$(`.slots[data-s="${t}"]`,el);box.innerHTML='';
+    const mine=[];SEQ.forEach((_,k)=>{if(teamAt(m,k)===t)mine.push(k)});
+    mine.forEach(k=>{
+      const s=document.createElement('div');s.className='slot';
+      s.style.setProperty('--c',t===0?'var(--l)':'var(--r)');
+      if(k<n){const c=cid[m.bans[k]];s.style.borderStyle='solid';s.style.borderColor='var(--c)';
+        s.innerHTML=`<img src="${imgSrc(c)}" alt=""><span class="no">${k+1}</span><span class="nm">${c.name}</span>`;}
+      else s.textContent=k===n?'다음':(k+1);
+      box.appendChild(s);
+    });
+  });
+  // status
+  const st=$('.status',el);st.classList.toggle('done',done);
+  if(done)st.textContent='밴 완료';
+  else{const t=teamAt(m,n);st.innerHTML=`<b class="${side(t)}">${m.name[t]}</b> 밴 차례 · ${n+1} / ${SEQ.length}`;}
+  // grid
+  el.querySelectorAll('.cell').forEach(c=>{
+    const f=c.dataset.f,k=m.bans.indexOf(f);
+    const old=$('.bd',c);if(old)old.remove();
+    const ks=m.bans.map((b,i)=>b===f?i:-1).filter(i=>i>=0);
+    if(ks.length){ const t=teamAt(m,ks[0]);
+      c.classList.add('banned');
+      c.insertAdjacentHTML('beforeend',`<span class="bd ${side(t)}">${ks.map(i=>i+1).join(',')}</span>`);
+    }else c.classList.remove('banned');
+  });
+  $('[data-a="undo"]',el).disabled=!n;
+  $('[data-a="swap"]',el).disabled=!!n;
+  $('[data-a="dup"]',el).checked=m.dup;
 }
 
-function viewTrack(){
-  const un=ours();
-  const wins=S.log.filter(l=>l.r==='승').length,losses=S.log.filter(l=>l.r==='패').length;
-  const slots=S.cur.map((s,i)=>{
-    const p=S.players[i];
-    const banned=s.c&&un.has(s.c);
-    return `<div class="card"><h2>${esc(p.name)} ${s.lock?'<span class="lock">🔒 조합 고정</span>':''}</h2>
-      <label>캐릭터</label>${s.lock?`<select disabled><option>${esc(s.c)}</option></select>`:charSel('cur.'+i+'.c',s.c,S.roster,un)}
-      <label>오의</label><input type="text" data-bind="cur.${i}.u" value="${esc(s.u)}" ${s.lock?'disabled':''} placeholder="예: 기본 / 강화">
-      <label>의상</label><input type="text" data-bind="cur.${i}.k" value="${esc(s.k)}" ${s.lock?'disabled':''} placeholder="예: 기본 / 학원">
-      ${banned?'<div class="err">⚠ 상대가 밴한 캐릭터입니다. 선택하면 몰수패</div>':''}
-      <div class="row" style="margin-top:10px"><button class="btn win" data-act="win" data-i="${i}">승 (조합 고정)</button><button class="btn lose" data-act="lose" data-i="${i}">패 (고정 해제)</button></div>
-    </div>`;
-  }).join('');
-  const rows=S.log.slice().reverse().map(l=>`<tr><td>${esc(l.t)}</td><td>${esc(l.o||'-')}</td><td>${esc(l.p)}</td><td>${esc(l.c||'-')}</td><td><b>${esc(l.r)}</b></td></tr>`).join('');
-  return `
-  <div class="card"><h2>연전연승제 트래커</h2>
-    <div class="row"><b>전적 ${wins}승 ${losses}패</b><span class="note">이긴 선수는 오의·의상까지 조합이 고정되고, 지면 다시 바꿀 수 있습니다. 이 탭은 내 화면에만 저장됩니다.</span></div>
-    <div class="row" style="margin-top:8px"><button class="btn danger" data-act="nextopp">다음 상대로 (조합 고정 초기화)</button></div>
-  </div>
-  <div class="grid3">${slots}</div>
-  <div class="card"><h2>기록</h2>${rows?`<table><tr><th>시각</th><th>상대</th><th>선수</th><th>캐릭터</th><th>결과</th></tr>${rows}</table>`:'<div class="note">아직 기록이 없습니다.</div>'}</div>`;
-}
-
-function viewSet(){
-  const list=S.roster.map((c,i)=>`<div class="list-row"><span class="nm">${esc(c)}</span><label style="margin:0;display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-act="fixed" data-i="${i}"${S.fixed.includes(c)?' checked':''}>고정 밴</label><button class="btn" data-act="delchar" data-i="${i}">삭제</button></div>`).join('');
-  return `
-  <div class="card"><h2>캐릭터 목록 (${S.roster.length}개)</h2>
-    <div class="note">이름은 게임 표기와 다를 수 있어요. 틀린 건 삭제하고 아래에서 추가하세요. 이 목록은 내 브라우저에만 저장됩니다.</div>
-    <div class="row" style="margin:8px 0"><input type="text" data-bind="newChar" value="${esc(S.newChar)}" placeholder="캐릭터 이름 추가" style="flex:1"><button class="btn" data-act="addchar">추가</button></div>
-    ${list}
-  </div>
-  <div class="card"><h2>백업 / 복원</h2>
-    <div class="note">내 브라우저에만 저장된 내용을 옮기려면 아래 내용을 복사해서 붙여넣으세요.</div>
-    <textarea id="bk"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" data-act="export">현재 상태 보기</button><button class="btn" data-act="copy">복사</button><button class="btn" data-act="import">붙여넣은 내용 불러오기</button><button class="btn danger" data-act="reset">전체 초기화</button></div>
-    <div class="note" id="bkmsg"></div>
-  </div>`;
-}
-
-function render(){
-  const bc=S.live.side==='S';
-  document.body.classList.toggle('bc',bc);
-  document.getElementById('hd').style.display=bc?'none':'';
-  if(bc){document.getElementById('tabs').innerHTML='';document.getElementById('app').innerHTML=viewBroadcast();return}
-  const tabs=[['ban','밴픽'],['track','연전연승'],['set','설정']];
-  document.getElementById('tabs').innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
-  document.getElementById('app').innerHTML=S.tab==='ban'?viewBan():S.tab==='track'?viewTrack():viewSet();
-}
-function stamp(){return new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
-
-/* ---- 드래프트 연동 ---- */
-let timer=null,lastSig='',pending=false,lastWrite=0,expectLen=-1;
-const midKey=()=>String(S.live.mid).trim().replace(/[.$#\[\]\/]/g,'_');
-const base=()=>DB_URL.replace(/\/+$/,'')+'/matches/'+encodeURIComponent(midKey())+'/draft';
-function softRender(){
-  const a=document.activeElement;
-  if(a&&(a.tagName==='SELECT'||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type==='text'))){pending=true;return}
-  pending=false;
-  render();
-}
-function toArr(b){
-  if(!b)return [];
-  const a=Array.isArray(b)?b:Object.keys(b).sort((x,y)=>x-y).map(k=>b[k]);
-  return a.filter(x=>x&&x.s&&x.c);
-}
-function derive(){
-  const me=S.live.side;
-  if(me!=='A'&&me!=='B')return;
-  const op=me==='A'?'B':'A';
-  const mk=s=>{const a=S.draft.bans.filter(b=>b.s===s).map(b=>b.c);while(a.length<3)a.push('');return a.slice(0,3)};
-  S.ourBans=mk(me);S.theirBans=mk(op);
-  const nm=S.draft.names[op];if(nm)S.opp=nm;
-}
-function setStatus(){
-  const L=S.live;
-  if(!isLive())return;
-  const n=S.draft.bans.length,next=n<DRAFT_ORDER.length?DRAFT_ORDER[n]:null;
-  const role=L.side==='S'?'관전':'우리 '+L.side+'팀';
-  L.status='서버 연동 · 매치 '+L.mid+' · '+role+' · '+(next?(next+'팀 밴 차례 ('+(n+1)+'/'+DRAFT_ORDER.length+')'):'밴 완료');
-}
-async function api(method,path,body){
-  const r=await fetch(base()+path+'.json',{method,body:body===undefined?undefined:JSON.stringify(body)});
-  if(!r.ok)throw new Error('HTTP '+r.status);
-}
-async function poll(){
-  try{
-    const r=await fetch(base()+'.json',{cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const j=(await r.json())||{};
-    const bans=toArr(j.bans),names=j.names||{};
-    if(Date.now()-lastWrite<3000&&bans.length!==expectLen){if(pending)softRender();return}
-    const sig=JSON.stringify([bans,names]);
-    if(sig===lastSig){if(pending)softRender();return}
-    lastSig=sig;
-    S.draft={names:{A:names.A||'',B:names.B||''},bans};
-    derive();setStatus();persist();softRender();
-  }catch(e){lastSig='';S.live.status='연결 오류: '+(e.message||e);softRender()}
-}
-function stopPoll(){if(timer){clearInterval(timer);timer=null}}
-function connect(reset){
-  stopPoll();lastSig='';
-  if(reset){S.draft={names:{A:'',B:''},bans:[]};S.live.pick='';}
-  if(!isLive()){S.live.status='';persist();render();return}
-  derive();S.live.status='연결 중…';persist();render();
-  poll();timer=setInterval(poll,2000);
-  writeName();
-}
-async function writeName(){
-  const L=S.live;
-  if(!isTeam()||!String(L.team).trim())return;
-  S.draft.names[L.side]=L.team.trim();
-  try{await api('PUT','/names/'+L.side,L.team.trim())}catch(e){}
-}
-async function confirmBan(){
-  const L=S.live,me=L.side,pick=L.pick,n=S.draft.bans.length;
-  if(!isTeam()||DRAFT_ORDER[n]!==me||!pick)return;
-  if(S.draft.bans.some(b=>b.s===me&&b.c===pick)){L.status='이미 밴한 캐릭터입니다.';render();return}
-  S.draft.bans.push({s:me,c:pick});L.pick='';
-  expectLen=n+1;lastWrite=Date.now();derive();setStatus();persist();render();
-  try{await api('PUT','/bans/'+n,{s:me,c:pick})}
-  catch(e){S.draft.bans.pop();expectLen=n;derive();L.status='저장 실패: '+(e.message||e);render()}
-}
-async function undoBan(){
-  const n=S.draft.bans.length-1;
-  if(n<0||S.draft.bans[n].s!==S.live.side)return;
-  const removed=S.draft.bans.pop();
-  expectLen=n;lastWrite=Date.now();derive();setStatus();persist();render();
-  try{await api('DELETE','/bans/'+n)}
-  catch(e){S.draft.bans.push(removed);expectLen=n+1;derive();S.live.status='취소 실패: '+(e.message||e);render()}
-}
-async function resetDraft(){
-  if(!window.confirm('이 매치의 밴을 전부 지울까요? 상대 화면과 방송 화면에서도 사라집니다.'))return;
-  const old=S.draft.bans;
-  S.draft.bans=[];expectLen=0;lastWrite=Date.now();derive();setStatus();persist();render();
-  try{await api('DELETE','/bans')}
-  catch(e){S.draft.bans=old;expectLen=old.length;derive();S.live.status='초기화 실패: '+(e.message||e);render()}
-}
-
-document.addEventListener('click',e=>{
-  const tb=e.target.closest('[data-tab]');
-  if(tb){S.tab=tb.dataset.tab;persist();render();return}
-  const b=e.target.closest('[data-act]');
-  if(!b||b.type==='checkbox')return;
-  const a=b.dataset.act,i=+b.dataset.i;
-  if(a==='confirmban'){confirmBan();return}
-  else if(a==='undoban'){undoBan();return}
-  else if(a==='resetdraft'){resetDraft();return}
-  else if(a==='exitbc'){S.live.side='';stopPoll();S.live.status='';}
-  else if(a==='copylink'){
-    const url=location.origin+location.pathname+'?mid='+encodeURIComponent(String(S.live.mid).trim())+'&side='+b.dataset.s;
-    try{navigator.clipboard.writeText(url).then(()=>{b.textContent='복사됨'},()=>{b.textContent='직접 복사'})}catch(x){b.textContent='직접 복사'}
-    return;
-  }
-  else if(a==='resetbans'){S.ourBans=['','',''];S.theirBans=['','',''];}
-  else if(a==='addmap'){const n=S.newMap.trim();if(n)S.maps.push({name:n,ex:false});S.newMap='';}
-  else if(a==='delmap'){S.maps.splice(i,1);}
-  else if(a==='addchar'){const n=S.newChar.trim();if(n&&!S.roster.includes(n))S.roster.push(n);S.newChar='';}
-  else if(a==='delchar'){const c=S.roster[i];S.roster.splice(i,1);S.fixed=S.fixed.filter(x=>x!==c);}
-  else if(a==='win'||a==='lose'){
-    const s=S.cur[i];
-    S.log.push({t:stamp(),o:S.opp,p:S.players[i].name,c:s.c,r:a==='win'?'승':'패'});
-    s.lock=a==='win';
-  }
-  else if(a==='nextopp'){S.opp='';S.cur.forEach(s=>s.lock=false);if(!isTeam()){S.ourBans=['','',''];S.theirBans=['','',''];}}
-  else if(a==='export'||a==='copy'){
-    const t=document.getElementById('bk');t.value=JSON.stringify(S);
-    if(a==='copy'){t.select();try{navigator.clipboard.writeText(t.value).then(()=>{document.getElementById('bkmsg').textContent='복사했습니다.'},()=>{document.getElementById('bkmsg').textContent='직접 선택해서 복사하세요.'})}catch(x){document.getElementById('bkmsg').textContent='직접 선택해서 복사하세요.'}}
-    return;
-  }
-  else if(a==='import'){
-    try{const o=JSON.parse(document.getElementById('bk').value);S=Object.assign(defaults(),o);S.live=Object.assign(defaults().live,S.live||{});S.draft=Object.assign(defaults().draft,S.draft||{});}
-    catch(x){document.getElementById('bkmsg').textContent='내용을 읽지 못했습니다.';return}
-  }
-  else if(a==='reset'){stopPoll();S=defaults();S.tab='set';}
-  persist();render();
-});
-document.addEventListener('change',e=>{
-  const t=e.target;
-  if(t.dataset.act==='fixed'){
-    const c=S.roster[+t.dataset.i];
-    S.fixed=t.checked?Array.from(new Set([...S.fixed,c])):S.fixed.filter(x=>x!==c);
-    persist();render();return;
-  }
-  if(t.dataset.bindChk){setPath(S,t.dataset.bindChk,t.checked);persist();render();return}
-  if(t.dataset.bind){
-    const p=t.dataset.bind;
-    setPath(S,p,t.value);persist();
-    if(p==='live.mid'||p==='live.side'){connect(true);return}
-    if(p==='live.team'){writeName();}
-    render();
-  }
-});
-
-loadLocal();
-S.live.status='';
-(function(){
-  try{
-    const q=new URLSearchParams(location.search);
-    if(q.get('mid'))S.live.mid=q.get('mid');
-    if(['A','B','S'].includes(q.get('side')))S.live.side=q.get('side');
-    if(q.get('bg')==='transparent')document.documentElement.classList.add('tp');
-  }catch(e){}
-})();
-render();
-if(isLive())connect(false);
+MATCHES.forEach((_,i)=>{build(i);paint(i)});
+$('#resetAll').onclick=()=>{ if(confirm('두 경기 모두 초기화할까요?')){S=MATCHES.map((_,i)=>fresh(i));save();MATCHES.forEach((_,i)=>paint(i));} };
 </script>
 </body>
 </html>
